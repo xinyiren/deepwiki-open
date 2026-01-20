@@ -50,6 +50,8 @@ echo "OLLAMA_HOST=your_ollama_host" >> .env
 echo "AZURE_OPENAI_API_KEY=your_azure_openai_api_key" >> .env
 echo "AZURE_OPENAI_ENDPOINT=your_azure_openai_endpoint" >> .env
 echo "AZURE_OPENAI_VERSION=your_azure_openai_version" >> .env
+# Optional: Add DashScope API key if you want to use Alibaba Cloud Qwen models
+echo "DASHSCOPE_API_KEY=your_dashscope_api_key" >> .env
 # Run with Docker Compose
 docker-compose up
 ```
@@ -78,6 +80,8 @@ OPENROUTER_API_KEY=your_openrouter_api_key
 AZURE_OPENAI_API_KEY=your_azure_openai_api_key
 AZURE_OPENAI_ENDPOINT=your_azure_openai_endpoint
 AZURE_OPENAI_VERSION=your_azure_openai_version
+# Optional: Add DashScope API key if you want to use Alibaba Cloud Qwen models
+DASHSCOPE_API_KEY=your_dashscope_api_key
 # Optional: Add Ollama host if not local. default: http://localhost:11434
 OLLAMA_HOST=your_ollama_host
 ```
@@ -140,12 +144,14 @@ graph TD
     M -->|OpenRouter| E3[Generate with OpenRouter]
     M -->|Local Ollama| E4[Generate with Ollama]
     M -->|Azure| E5[Generate with Azure]
+    M -->|DashScope| E6[Generate with Qwen]
 
     E1 --> E[Generate Documentation]
     E2 --> E
     E3 --> E
     E4 --> E
     E5 --> E
+    E6 --> E
 
     D --> F[Create Visual Diagrams]
     E --> G[Organize as Wiki]
@@ -196,6 +202,7 @@ DeepWiki now implements a flexible provider-based model selection system support
 - **OpenAI**: Default `gpt-5-nano`, also supports `gpt-5`, `4o`, etc.
 - **OpenRouter**: Access to multiple models via a unified API, including Claude, Llama, Mistral, etc.
 - **Azure OpenAI**: Default `gpt-4o`, also supports `o4-mini`, etc.
+- **DashScope**: Default `qwen-plus`, also supports `qwen-turbo`, `deepseek-r1`, etc.
 - **Ollama**: Support for locally running open-source models like `llama3`
 
 ### Environment Variables
@@ -210,6 +217,7 @@ OPENROUTER_API_KEY=your_openrouter_api_key # Required for OpenRouter models
 AZURE_OPENAI_API_KEY=your_azure_openai_api_key  #Required for Azure OpenAI models
 AZURE_OPENAI_ENDPOINT=your_azure_openai_endpoint  #Required for Azure OpenAI models
 AZURE_OPENAI_VERSION=your_azure_openai_version  #Required for Azure OpenAI models
+DASHSCOPE_API_KEY=your_dashscope_api_key   # Required for DashScope models
 
 # OpenAI API Base URL Configuration
 OPENAI_BASE_URL=https://custom-api-endpoint.com/v1  # Optional, for custom OpenAI API endpoints
@@ -226,7 +234,7 @@ DEEPWIKI_CONFIG_DIR=/path/to/custom/config/dir  # Optional, for custom config fi
 DeepWiki uses JSON configuration files to manage various aspects of the system:
 
 1. **`generator.json`**: Configuration for text generation models
-   - Defines available model providers (Google, OpenAI, OpenRouter, Azure, Ollama)
+   - Defines available model providers (Google, OpenAI, OpenRouter, Azure, DashScope, Ollama)
    - Specifies default and available models for each provider
    - Contains model-specific parameters like temperature and top_p
 
@@ -411,8 +419,9 @@ docker-compose up
 | `AZURE_OPENAI_API_KEY` | Azure OpenAI API key                    | No | Required only if you want to use Azure OpenAI models                                                       |
 | `AZURE_OPENAI_ENDPOINT` | Azure OpenAI endpoint                    | No | Required only if you want to use Azure OpenAI models                                                       |
 | `AZURE_OPENAI_VERSION` | Azure OpenAI version                     | No | Required only if you want to use Azure OpenAI models                                                       |
+| `DASHSCOPE_API_KEY`  | DashScope API key                        | No | Required only if you want to use DashScope models or embeddings                                            |
 | `OLLAMA_HOST`        | Ollama Host (default: http://localhost:11434)                | No | Required only if you want to use external Ollama server                                                  |
-| `DEEPWIKI_EMBEDDER_TYPE` | Embedder type: `openai`, `google`, `ollama`, or `bedrock` (default: `openai`) | No | Controls which embedding provider to use                                                              |
+| `DEEPWIKI_EMBEDDER_TYPE` | Embedder type: `openai`, `google`, `ollama`, `bedrock`, or `dashscope` (default: `openai`) | No | Controls which embedding provider to use                                                              |
 | `PORT`               | Port for the API server (default: 8001)                      | No | If you host API and frontend on the same machine, make sure change port of `SERVER_BASE_URL` accordingly |
 | `SERVER_BASE_URL`    | Base URL for the API server (default: http://localhost:8001) | No |
 | `DEEPWIKI_AUTH_MODE` | Set to `true` or `1` to enable authorization mode. | No | Defaults to `false`. If enabled, `DEEPWIKI_AUTH_CODE` is required. |
@@ -421,6 +430,7 @@ docker-compose up
 **API Key Requirements:**
 - If using `DEEPWIKI_EMBEDDER_TYPE=openai` (default): `OPENAI_API_KEY` is required
 - If using `DEEPWIKI_EMBEDDER_TYPE=google`: `GOOGLE_API_KEY` is required  
+- If using `DEEPWIKI_EMBEDDER_TYPE=dashscope`: `DASHSCOPE_API_KEY` is required
 - If using `DEEPWIKI_EMBEDDER_TYPE=ollama`: No API key required (local processing)
 - If using `DEEPWIKI_EMBEDDER_TYPE=bedrock`: AWS credentials (or role-based credentials) are required
 
@@ -457,6 +467,7 @@ docker run -p 8001:8001 -p 3000:3000 \
   -e AZURE_OPENAI_API_KEY=your_azure_openai_api_key \
   -e AZURE_OPENAI_ENDPOINT=your_azure_openai_endpoint \
   -e AZURE_OPENAI_VERSION=your_azure_openai_version \
+  -e DASHSCOPE_API_KEY=your_dashscope_api_key \
 
   -v ~/.adalflow:/root/.adalflow \
   ghcr.io/asyncfuncai/deepwiki-open:latest
@@ -490,6 +501,7 @@ echo "OPENROUTER_API_KEY=your_openrouter_api_key" >> .env
 echo "AZURE_OPENAI_API_KEY=your_azure_openai_api_key" >> .env
 echo "AZURE_OPENAI_ENDPOINT=your_azure_openai_endpoint" >> .env
 echo "AZURE_OPENAI_VERSION=your_azure_openai_version"  >>.env
+echo "DASHSCOPE_API_KEY=your_dashscope_api_key" >> .env
 echo "OLLAMA_HOST=your_ollama_host" >> .env
 
 # Run the container with the .env file mounted
@@ -526,6 +538,7 @@ docker run -p 8001:8001 -p 3000:3000 \
   -e AZURE_OPENAI_API_KEY=your_azure_openai_api_key \
   -e AZURE_OPENAI_ENDPOINT=your_azure_openai_endpoint \
   -e AZURE_OPENAI_VERSION=your_azure_openai_version \
+  -e DASHSCOPE_API_KEY=your_dashscope_api_key \
   -e OLLAMA_HOST=your_ollama_host \
   deepwiki-open
 ```
