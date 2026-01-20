@@ -536,8 +536,11 @@ Remember:
           }]
         };
 
+        // Use the page's file paths as included files for direct context retrieval
+        const relevantFiles = page.filePaths.join('\n');
+
         // Add tokens if available
-        addTokensToRequestBody(requestBody, currentToken, effectiveRepoInfo.type, selectedProviderState, selectedModelState, isCustomSelectedModelState, customSelectedModelState, language, modelExcludedDirs, modelExcludedFiles, modelIncludedDirs, modelIncludedFiles);
+        addTokensToRequestBody(requestBody, currentToken, effectiveRepoInfo.type, selectedProviderState, selectedModelState, isCustomSelectedModelState, customSelectedModelState, language, modelExcludedDirs, modelExcludedFiles, modelIncludedDirs, relevantFiles);
 
         // Use WebSocket for communication
         let content = '';

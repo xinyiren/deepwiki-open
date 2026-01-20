@@ -1,0 +1,191 @@
+
+> deepwiki-open@0.1.0 dev
+> next dev --turbopack --port 3000
+
+   ▲ Next.js 15.3.1 (Turbopack)
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.0.2:3000
+
+ ✓ Starting...
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+ ✓ Ready in 1370ms
+ ⚠ Webpack is configured while Turbopack is not, which may cause problems.
+ ⚠ See instructions if you need to configure Turbopack:
+  https://nextjs.org/docs/app/api-reference/next-config-js/turbo
+
+ ○ Compiling / ...
+ ✓ Compiled / in 16.9s
+ GET / 200 in 18011ms
+(node:4000) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Failed to proxy http://localhost:8001/lang/config [AggregateError: ] { code: 'ECONNREFUSED' }
+[AggregateError: ] { code: 'ECONNREFUSED' }
+ ○ Compiling /_error ...
+Error forwarding request to backend: TypeError: fetch failed
+    at async GET (src/app/api/auth/status/route.ts:8:21)
+   6 |   try {
+   7 |     // Forward the request to the backend API
+>  8 |     const response = await fetch(`${TARGET_SERVER_BASE_URL}/auth/status`, {
+     |                     ^
+   9 |       method: 'GET',
+  10 |       headers: {
+  11 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/auth/status 500 in 2749ms
+Network or other error when fetching from http://localhost:8001/api/processed_projects: TypeError: fetch failed
+    at async GET (src/app/api/wiki/projects/route.ts:40:21)
+  38 | export async function GET() {
+  39 |   try {
+> 40 |     const response = await fetch(PROJECTS_API_ENDPOINT, {
+     |                     ^
+  41 |       method: 'GET',
+  42 |       headers: {
+  43 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/wiki/projects 503 in 2994ms
+Error forwarding request to backend: TypeError: fetch failed
+    at async GET (src/app/api/auth/status/route.ts:8:21)
+   6 |   try {
+   7 |     // Forward the request to the backend API
+>  8 |     const response = await fetch(`${TARGET_SERVER_BASE_URL}/auth/status`, {
+     |                     ^
+   9 |       method: 'GET',
+  10 |       headers: {
+  11 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/auth/status 500 in 362ms
+Network or other error when fetching from http://localhost:8001/api/processed_projects: TypeError: fetch failed
+    at async GET (src/app/api/wiki/projects/route.ts:40:21)
+  38 | export async function GET() {
+  39 |   try {
+> 40 |     const response = await fetch(PROJECTS_API_ENDPOINT, {
+     |                     ^
+  41 |       method: 'GET',
+  42 |       headers: {
+  43 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/wiki/projects 503 in 329ms
+ ✓ Compiled /_error in 4.2s
+ GET / 200 in 89ms
+Failed to proxy http://localhost:8001/lang/config [AggregateError: ] { code: 'ECONNREFUSED' }
+[AggregateError: ] { code: 'ECONNREFUSED' }
+Network or other error when fetching from http://localhost:8001/api/processed_projects: TypeError: fetch failed
+    at async GET (src/app/api/wiki/projects/route.ts:40:21)
+  38 | export async function GET() {
+  39 |   try {
+> 40 |     const response = await fetch(PROJECTS_API_ENDPOINT, {
+     |                     ^
+  41 |       method: 'GET',
+  42 |       headers: {
+  43 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/wiki/projects 503 in 159ms
+Error forwarding request to backend: TypeError: fetch failed
+    at async GET (src/app/api/auth/status/route.ts:8:21)
+   6 |   try {
+   7 |     // Forward the request to the backend API
+>  8 |     const response = await fetch(`${TARGET_SERVER_BASE_URL}/auth/status`, {
+     |                     ^
+   9 |       method: 'GET',
+  10 |       headers: {
+  11 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/auth/status 500 in 280ms
+Network or other error when fetching from http://localhost:8001/api/processed_projects: TypeError: fetch failed
+    at async GET (src/app/api/wiki/projects/route.ts:40:21)
+  38 | export async function GET() {
+  39 |   try {
+> 40 |     const response = await fetch(PROJECTS_API_ENDPOINT, {
+     |                     ^
+  41 |       method: 'GET',
+  42 |       headers: {
+  43 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/wiki/projects 503 in 267ms
+Error forwarding request to backend: TypeError: fetch failed
+    at async GET (src/app/api/auth/status/route.ts:8:21)
+   6 |   try {
+   7 |     // Forward the request to the backend API
+>  8 |     const response = await fetch(`${TARGET_SERVER_BASE_URL}/auth/status`, {
+     |                     ^
+   9 |       method: 'GET',
+  10 |       headers: {
+  11 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/auth/status 500 in 241ms
+ GET / 200 in 103ms
+Failed to proxy http://localhost:8001/lang/config [AggregateError: ] { code: 'ECONNREFUSED' }
+[AggregateError: ] { code: 'ECONNREFUSED' }
+Network or other error when fetching from http://localhost:8001/api/processed_projects: TypeError: fetch failed
+    at async GET (src/app/api/wiki/projects/route.ts:40:21)
+  38 | export async function GET() {
+  39 |   try {
+> 40 |     const response = await fetch(PROJECTS_API_ENDPOINT, {
+     |                     ^
+  41 |       method: 'GET',
+  42 |       headers: {
+  43 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/wiki/projects 503 in 123ms
+Error forwarding request to backend: TypeError: fetch failed
+    at async GET (src/app/api/auth/status/route.ts:8:21)
+   6 |   try {
+   7 |     // Forward the request to the backend API
+>  8 |     const response = await fetch(`${TARGET_SERVER_BASE_URL}/auth/status`, {
+     |                     ^
+   9 |       method: 'GET',
+  10 |       headers: {
+  11 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/auth/status 500 in 238ms
+Network or other error when fetching from http://localhost:8001/api/processed_projects: TypeError: fetch failed
+    at async GET (src/app/api/wiki/projects/route.ts:40:21)
+  38 | export async function GET() {
+  39 |   try {
+> 40 |     const response = await fetch(PROJECTS_API_ENDPOINT, {
+     |                     ^
+  41 |       method: 'GET',
+  42 |       headers: {
+  43 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/wiki/projects 503 in 130ms
+Error forwarding request to backend: TypeError: fetch failed
+    at async GET (src/app/api/auth/status/route.ts:8:21)
+   6 |   try {
+   7 |     // Forward the request to the backend API
+>  8 |     const response = await fetch(`${TARGET_SERVER_BASE_URL}/auth/status`, {
+     |                     ^
+   9 |       method: 'GET',
+  10 |       headers: {
+  11 |         'Content-Type': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}
+ GET /api/auth/status 500 in 199ms
+ ○ Compiling /api/models/config ...
+ ✓ Compiled /api/models/config in 748ms
+Error fetching model configurations: TypeError: fetch failed
+    at async GET (src/app/api/models/config/route.ts:11:28)
+   9 |
+  10 |     // Make the actual request to the backend service
+> 11 |     const backendResponse = await fetch(targetUrl, {
+     |                            ^
+  12 |       method: 'GET',
+  13 |       headers: {
+  14 |         'Accept': 'application/json', {
+  [cause]: [AggregateError: ] { code: 'ECONNREFUSED' }
+}

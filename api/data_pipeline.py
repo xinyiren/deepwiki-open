@@ -722,7 +722,8 @@ class DatabaseManager:
     def prepare_database(self, repo_url_or_path: str, repo_type: str = None, access_token: str = None,
                          embedder_type: str = None, is_ollama_embedder: bool = None,
                          excluded_dirs: List[str] = None, excluded_files: List[str] = None,
-                         included_dirs: List[str] = None, included_files: List[str] = None) -> List[Document]:
+                         included_dirs: List[str] = None, included_files: List[str] = None,
+                         skip_embedding: bool = False) -> List[Document]:
         """
         Create a new database from the repository.
 
@@ -738,6 +739,7 @@ class DatabaseManager:
             excluded_files (List[str], optional): List of file patterns to exclude from processing
             included_dirs (List[str], optional): List of directories to include exclusively
             included_files (List[str], optional): List of file patterns to include exclusively
+            skip_embedding (bool, optional): Whether to skip embedding generation. Defaults to False.
 
         Returns:
             List[Document]: List of Document objects
@@ -748,6 +750,11 @@ class DatabaseManager:
         
         self.reset_database()
         self._create_repo(repo_url_or_path, repo_type, access_token)
+
+        if skip_embedding:
+            logger.info("Skipping embedding generation as requested.")
+            return []
+
         return self.prepare_db_index(embedder_type=embedder_type, excluded_dirs=excluded_dirs, excluded_files=excluded_files,
                                    included_dirs=included_dirs, included_files=included_files)
 
