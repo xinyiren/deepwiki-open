@@ -111,22 +111,11 @@ async def chat_completions_stream(request: ChatCompletionRequest):
                 included_files = [unquote(file_pattern) for file_pattern in request.included_files.split('\n') if file_pattern.strip()]
                 logger.info(f"Using custom included files: {included_files}")
 
-            request_rag.prepare_retriever(request.repo_url, request.type, request.token, excluded_dirs, excluded_files, included_dirs, included_files)
-            logger.info(f"Retriever prepared for {request.repo_url}")
-        except ValueError as e:
-            if "No valid documents with embeddings found" in str(e):
-                logger.error(f"No valid embeddings found: {str(e)}")
-                raise HTTPException(status_code=500, detail="No valid document embeddings found. This may be due to embedding size inconsistencies or API errors during document processing. Please try again or check your repository content.")
-            else:
-                logger.error(f"ValueError preparing retriever: {str(e)}")
-                raise HTTPException(status_code=500, detail=f"Error preparing retriever: {str(e)}")
+            request_rag.prepare_retriever(request.repo_url, request.type, request.token, excluded_dirs, excluded_files, included_dirs, included_files, skip_embedding=True)
+            logger.info(f"Retriever prepared (without embeddings) for {request.repo_url}")
         except Exception as e:
             logger.error(f"Error preparing retriever: {str(e)}")
-            # Check for specific embedding-related errors
-            if "All embeddings should be of the same size" in str(e):
-                raise HTTPException(status_code=500, detail="Inconsistent embedding sizes detected. Some documents may have failed to embed properly. Please try again.")
-            else:
-                raise HTTPException(status_code=500, detail=f"Error preparing retriever: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Error preparing retriever: {str(e)}")
 
         # Validate request
         if not request.messages or len(request.messages) == 0:
@@ -186,52 +175,27 @@ async def chat_completions_stream(request: ChatCompletionRequest):
 
         # Only retrieve documents if input is not too large
         context_text = ""
-        retrieved_documents = None
 
         if not input_too_large:
             try:
-                # If filePath exists, modify the query for RAG to focus on the file
-                rag_query = query
-                if request.filePath:
-                    # Use the file path to get relevant context about the file
-                    rag_query = f"Contexts related to {request.filePath}"
-                    logger.info(f"Modified RAG query to focus on file: {request.filePath}")
+                # Use included_files to get context directly
+                files_to_read = []
 
-                # Try to perform RAG retrieval
-                try:
-                    # This will use the actual RAG implementation
-                    retrieved_documents = request_rag(rag_query, language=request.language)
+                # If specific included_files were provided (e.g. from wiki generation), use those
+                if included_files and len(included_files) > 0:
+                     files_to_read.extend(included_files)
+                     logger.info(f"Using provided included_files for context: {len(files_to_read)} files")
 
-                    if retrieved_documents and retrieved_documents[0].documents:
-                        # Format context for the prompt in a more structured way
-                        documents = retrieved_documents[0].documents
-                        logger.info(f"Retrieved {len(documents)} documents")
+                # If filePath is provided (single file context), add it
+                if request.filePath and request.filePath not in files_to_read:
+                    files_to_read.append(request.filePath)
+                    logger.info(f"Adding requested filePath to context: {request.filePath}")
 
-                        # Group documents by file path
-                        docs_by_file = {}
-                        for doc in documents:
-                            file_path = doc.meta_data.get('file_path', 'unknown')
-                            if file_path not in docs_by_file:
-                                docs_by_file[file_path] = []
-                            docs_by_file[file_path].append(doc)
-
-                        # Format context text with file path grouping
-                        context_parts = []
-                        for file_path, docs in docs_by_file.items():
-                            # Add file header with metadata
-                            header = f"## File Path: {file_path}\n\n"
-                            # Add document content
-                            content = "\n\n".join([doc.text for doc in docs])
-
-                            context_parts.append(f"{header}{content}")
-
-                        # Join all parts with clear separation
-                        context_text = "\n\n" + "-" * 10 + "\n\n".join(context_parts)
-                    else:
-                        logger.warning("No documents retrieved from RAG")
-                except Exception as e:
-                    logger.error(f"Error in RAG retrieval: {str(e)}")
-                    # Continue without RAG if there's an error
+                if files_to_read:
+                    context_text = request_rag.get_context_from_files(files_to_read)
+                    logger.info(f"Retrieved context from {len(files_to_read)} files, length: {len(context_text)}")
+                else:
+                    logger.info("No specific files requested for context, proceeding without context")
 
             except Exception as e:
                 logger.error(f"Error retrieving documents: {str(e)}")

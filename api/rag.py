@@ -344,7 +344,8 @@ IMPORTANT FORMATTING RULES:
 
     def prepare_retriever(self, repo_url_or_path: str, type: str = "github", access_token: str = None,
                       excluded_dirs: List[str] = None, excluded_files: List[str] = None,
-                      included_dirs: List[str] = None, included_files: List[str] = None):
+                      included_dirs: List[str] = None, included_files: List[str] = None,
+                      skip_embedding: bool = False):
         """
         Prepare the retriever for a repository.
         Will load database from local storage if available.
@@ -356,6 +357,7 @@ IMPORTANT FORMATTING RULES:
             excluded_files: Optional list of file patterns to exclude from processing
             included_dirs: Optional list of directories to include exclusively
             included_files: Optional list of file patterns to include exclusively
+            skip_embedding: Whether to skip embedding generation and retriever creation
         """
         self.initialize_db_manager()
         self.repo_url_or_path = repo_url_or_path
@@ -367,8 +369,14 @@ IMPORTANT FORMATTING RULES:
             excluded_dirs=excluded_dirs,
             excluded_files=excluded_files,
             included_dirs=included_dirs,
-            included_files=included_files
+            included_files=included_files,
+            skip_embedding=skip_embedding
         )
+
+        if skip_embedding:
+            logger.info("Skipping retriever creation as requested")
+            return
+
         logger.info(f"Loaded {len(self.transformed_docs)} documents for retrieval")
 
         # Validate and filter embeddings to ensure consistent sizes
@@ -412,6 +420,51 @@ IMPORTANT FORMATTING RULES:
                             sizes.append(f"doc_{i}: error")
                 logger.error(f"Sample embedding sizes: {', '.join(sizes)}")
             raise
+
+    def get_context_from_files(self, file_paths: List[str]) -> str:
+        """
+        Reads content of specified files from the downloaded repository and formats it for context.
+
+        Args:
+            file_paths: List of file paths to read (relative to repo root)
+
+        Returns:
+            Formatted context string
+        """
+        import os
+
+        if not hasattr(self, 'db_manager') or not self.db_manager.repo_paths:
+            logger.warning("Database manager not initialized or repo paths missing")
+            return ""
+
+        repo_dir = self.db_manager.repo_paths.get("save_repo_dir")
+        if not repo_dir or not os.path.exists(repo_dir):
+            logger.warning(f"Repository directory not found: {repo_dir}")
+            return ""
+
+        context_parts = []
+        for file_path in file_paths:
+            full_path = os.path.join(repo_dir, file_path)
+            # Security check to prevent path traversal
+            if not os.path.commonpath([full_path, repo_dir]) == repo_dir:
+                logger.warning(f"Path traversal attempt detected: {file_path}")
+                continue
+
+            if os.path.exists(full_path) and os.path.isfile(full_path):
+                try:
+                    with open(full_path, 'r', encoding='utf-8') as f:
+                        content = f.read()
+                        header = f"## File Path: {file_path}\n\n"
+                        context_parts.append(f"{header}{content}")
+                except Exception as e:
+                    logger.error(f"Error reading file {file_path}: {e}")
+            else:
+                logger.warning(f"File not found: {file_path}")
+
+        if not context_parts:
+            return ""
+
+        return "\n\n" + "-" * 10 + "\n\n".join(context_parts)
 
     def call(self, query: str, language: str = "en") -> Tuple[List]:
         """
