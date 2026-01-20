@@ -30,6 +30,13 @@
       "dimensions": 256
     }
   },
+  "embedder_dashscope": {
+    "client_class": "DashscopeClient",
+    "batch_size": 25,
+    "model_kwargs": {
+      "model": "text-embedding-v2"
+    }
+  },
   "retriever": {
     "top_k": 20
   },
