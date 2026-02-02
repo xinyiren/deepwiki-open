@@ -173,10 +173,11 @@ class RAG(adal.Component):
 
         # Determine embedder type based on current configuration
         self.embedder_type = get_embedder_type()
-        self.is_ollama_embedder = (self.embedder_type == 'ollama')  # Backward compatibility
+        # Backward compatibility - keep is_ollama_embedder but derive it from embedder_type
+        self.is_ollama_embedder = (self.embedder_type == 'ollama')
 
         # Check if Ollama model exists before proceeding
-        if self.is_ollama_embedder:
+        if self.embedder_type == 'ollama':
             from api.ollama_patch import check_ollama_model_exists
             from api.config import get_embedder_config
             
@@ -196,14 +197,15 @@ class RAG(adal.Component):
             # Accepts either a string or a list, always returns embedding for a single string
             if isinstance(query, list):
                 if len(query) != 1:
-                    raise ValueError("Ollama embedder only supports a single string")
+                    raise ValueError(f"{self.embedder_type.capitalize()} embedder only supports a single string")
                 query = query[0]
             instance = self_weakref()
             assert instance is not None, "RAG instance is no longer available, but the query embedder was called."
             return instance.embedder(input=query)
 
         # Use single string embedder for Ollama, regular embedder for others
-        self.query_embedder = single_string_embedder if self.is_ollama_embedder else self.embedder
+        # We currently only need the single-string patch for Ollama
+        self.query_embedder = single_string_embedder if self.embedder_type == 'ollama' else self.embedder
 
         self.initialize_db_manager()
 
@@ -381,7 +383,7 @@ IMPORTANT FORMATTING RULES:
 
         try:
             # Use the appropriate embedder for retrieval
-            retrieve_embedder = self.query_embedder if self.is_ollama_embedder else self.embedder
+            retrieve_embedder = self.query_embedder
             self.retriever = FAISSRetriever(
                 **configs["retriever"],
                 embedder=retrieve_embedder,
