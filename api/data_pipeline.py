@@ -39,9 +39,13 @@ def count_tokens(text: str, embedder_type: str = None, is_ollama_embedder: bool 
         int: The number of tokens in the text.
     """
     try:
-        # Handle backward compatibility
+        # Handle backward compatibility and incorrect boolean types
+        if isinstance(embedder_type, bool):
+            is_ollama_embedder = embedder_type
+            embedder_type = None
+
         if embedder_type is None and is_ollama_embedder is not None:
-            embedder_type = 'ollama' if is_ollama_embedder else None
+            embedder_type = 'ollama' if is_ollama_embedder else 'openai'
         
         # Determine embedder type if not specified
         if embedder_type is None:
@@ -158,7 +162,7 @@ def read_all_documents(path: str, embedder_type: str = None, is_ollama_embedder:
 
     Args:
         path (str): The root directory path.
-        embedder_type (str, optional): The embedder type ('openai', 'google', 'ollama').
+        embedder_type (str, optional): The embedder type ('openai', 'google', 'ollama', 'bedrock').
                                      If None, will be determined from configuration.
         is_ollama_embedder (bool, optional): DEPRECATED. Use embedder_type instead.
                                            If None, will be determined from configuration.
@@ -384,7 +388,7 @@ def prepare_data_pipeline(embedder_type: str = None, is_ollama_embedder: bool = 
     Creates and returns the data transformation pipeline.
 
     Args:
-        embedder_type (str, optional): The embedder type ('openai', 'google', 'ollama').
+        embedder_type (str, optional): The embedder type ('openai', 'google', 'ollama', 'bedrock').
                                      If None, will be determined from configuration.
         is_ollama_embedder (bool, optional): DEPRECATED. Use embedder_type instead.
                                            If None, will be determined from configuration.
@@ -394,9 +398,13 @@ def prepare_data_pipeline(embedder_type: str = None, is_ollama_embedder: bool = 
     """
     from api.config import get_embedder_config, get_embedder_type
 
-    # Handle backward compatibility
+    # Handle backward compatibility and incorrect boolean types
+    if isinstance(embedder_type, bool):
+        is_ollama_embedder = embedder_type
+        embedder_type = None
+
     if embedder_type is None and is_ollama_embedder is not None:
-        embedder_type = 'ollama' if is_ollama_embedder else None
+        embedder_type = 'ollama' if is_ollama_embedder else 'openai'
     
     # Determine embedder type if not specified
     if embedder_type is None:
@@ -432,7 +440,7 @@ def transform_documents_and_save_to_db(
     Args:
         documents (list): A list of `Document` objects.
         db_path (str): The path to the local database file.
-        embedder_type (str, optional): The embedder type ('openai', 'google', 'ollama').
+        embedder_type (str, optional): The embedder type ('openai', 'google', 'ollama', 'bedrock').
                                      If None, will be determined from configuration.
         is_ollama_embedder (bool, optional): DEPRECATED. Use embedder_type instead.
                                            If None, will be determined from configuration.
@@ -730,7 +738,7 @@ class DatabaseManager:
             repo_type(str): Type of repository
             repo_url_or_path (str): The URL or local path of the repository
             access_token (str, optional): Access token for private repositories
-            embedder_type (str, optional): Embedder type to use ('openai', 'google', 'ollama').
+            embedder_type (str, optional): Embedder type to use ('openai', 'google', 'ollama', 'bedrock').
                                          If None, will be determined from configuration.
             is_ollama_embedder (bool, optional): DEPRECATED. Use embedder_type instead.
                                                If None, will be determined from configuration.
@@ -835,7 +843,7 @@ class DatabaseManager:
         Prepare the indexed database for the repository.
 
         Args:
-            embedder_type (str, optional): Embedder type to use ('openai', 'google', 'ollama').
+            embedder_type (str, optional): Embedder type to use ('openai', 'google', 'ollama', 'bedrock').
                                          If None, will be determined from configuration.
             is_ollama_embedder (bool, optional): DEPRECATED. Use embedder_type instead.
                                                If None, will be determined from configuration.
@@ -862,9 +870,13 @@ class DatabaseManager:
                 return 0
             return 0
 
-        # Handle backward compatibility
+        # Handle backward compatibility and incorrect boolean types
+        if isinstance(embedder_type, bool):
+            is_ollama_embedder = embedder_type
+            embedder_type = None
+
         if embedder_type is None and is_ollama_embedder is not None:
-            embedder_type = 'ollama' if is_ollama_embedder else None
+            embedder_type = 'ollama' if is_ollama_embedder else 'openai'
         # check the database
         if self.repo_paths and os.path.exists(self.repo_paths["save_db_file"]):
             logger.info("Loading existing database...")

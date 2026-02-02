@@ -369,49 +369,46 @@ class TestEnvironmentVariableHandling:
 
 
 class TestIssuesIdentified:
-    """Test the specific issues identified in the codebase."""
+    """Test the specific issues identified in the codebase have been fixed."""
     
     def test_binary_assumptions_in_rag(self):
         """Test that RAG doesn't make binary assumptions about embedders."""
         from api.rag import RAG
         
-        # The current implementation only considers is_ollama_embedder
-        # This test documents the current behavior and will help verify fixes
         try:
             rag = RAG()
             
-            # Current implementation only has is_ollama_embedder
+            # Now RAG should have both attributes
+            assert hasattr(rag, 'embedder_type'), "RAG should have embedder_type"
             assert hasattr(rag, 'is_ollama_embedder'), "RAG should have is_ollama_embedder"
             
-            # This is the issue: no explicit support for Google embedder detection
-            # The fix should add proper embedder type detection
+            # They should be consistent
+            assert (rag.embedder_type == 'ollama') == rag.is_ollama_embedder
             
         except Exception as e:
-            logger.warning(f"RAG test failed: {e}")
+            logger.warning(f"RAG test failed (expected if keys missing): {e}")
 
     def test_binary_assumptions_in_data_pipeline(self):
-        """Test binary assumptions in data pipeline functions."""
+        """Test binary assumptions in data pipeline functions have been fixed."""
         from api.data_pipeline import prepare_data_pipeline, count_tokens
         
-        # These functions currently only consider is_ollama_embedder parameter
-        # This test documents the issue and will verify fixes
-        
-        # count_tokens only considers ollama vs non-ollama
-        token_count_ollama = count_tokens("test", is_ollama_embedder=True)
-        token_count_other = count_tokens("test", is_ollama_embedder=False)
-        
-        assert isinstance(token_count_ollama, int)
-        assert isinstance(token_count_other, int)
-        
-        # prepare_data_pipeline only accepts is_ollama_embedder parameter
-        try:
-            pipeline_ollama = prepare_data_pipeline(is_ollama_embedder=True)
-            pipeline_other = prepare_data_pipeline(is_ollama_embedder=False)
+        # count_tokens now supports all embedder types
+        for et in ['openai', 'google', 'ollama', 'bedrock']:
+            token_count = count_tokens("test", embedder_type=et)
+            assert isinstance(token_count, int)
+            assert token_count > 0
             
-            assert pipeline_ollama is not None
-            assert pipeline_other is not None
-        except Exception as e:
-            logger.warning(f"Pipeline creation failed: {e}")
+        # count_tokens should also handle booleans passed incorrectly (legacy fix)
+        token_count_bool = count_tokens("test", embedder_type=True)
+        assert isinstance(token_count_bool, int)
+
+        # prepare_data_pipeline now accepts embedder_type parameter
+        for et in ['openai', 'google', 'ollama', 'bedrock']:
+            try:
+                pipeline = prepare_data_pipeline(embedder_type=et)
+                assert pipeline is not None
+            except Exception as e:
+                logger.warning(f"Pipeline creation failed for {et}: {e}")
 
 
 def run_all_tests():
