@@ -171,6 +171,8 @@ export default function ProcessedProjects({
                 : 'text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-bg)]'
             }`}
             title="Card View"
+            aria-label="Card View"
+            aria-pressed={viewMode === 'card'}
           >
             <FaTh className="h-4 w-4" />
           </button>
@@ -182,6 +184,8 @@ export default function ProcessedProjects({
                 : 'text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-bg)]'
             }`}
             title="List View"
+            aria-label="List View"
+            aria-pressed={viewMode === 'list'}
           >
             <FaList className="h-4 w-4" />
           </button>
@@ -201,6 +205,7 @@ export default function ProcessedProjects({
                   onClick={() => handleDelete(project)}
                   className="absolute top-2 right-2 text-[var(--muted)] hover:text-[var(--foreground)]"
                   title="Delete project"
+                  aria-label={`Delete project ${project.name}`}
                 >
                   <FaTimes className="h-4 w-4" />
                 </button>
@@ -231,6 +236,7 @@ export default function ProcessedProjects({
                   onClick={() => handleDelete(project)}
                   className="absolute top-2 right-2 text-[var(--muted)] hover:text-[var(--foreground)]"
                   title="Delete project"
+                  aria-label={`Delete project ${project.name}`}
                 >
                   <FaTimes className="h-4 w-4" />
                 </button>
