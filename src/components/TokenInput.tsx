@@ -49,6 +49,7 @@ export default function TokenInput({
                 <button
                   type="button"
                   onClick={() => setSelectedPlatform('github')}
+                  aria-pressed={selectedPlatform === 'github'}
                   className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md border transition-all ${selectedPlatform === 'github'
                     ? 'bg-[var(--accent-primary)]/10 border-[var(--accent-primary)] text-[var(--accent-primary)] shadow-sm'
                     : 'border-[var(--border-color)] text-[var(--foreground)] hover:bg-[var(--background)]'
@@ -59,6 +60,7 @@ export default function TokenInput({
                 <button
                   type="button"
                   onClick={() => setSelectedPlatform('gitlab')}
+                  aria-pressed={selectedPlatform === 'gitlab'}
                   className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md border transition-all ${selectedPlatform === 'gitlab'
                     ? 'bg-[var(--accent-primary)]/10 border-[var(--accent-primary)] text-[var(--accent-primary)] shadow-sm'
                     : 'border-[var(--border-color)] text-[var(--foreground)] hover:bg-[var(--background)]'
@@ -69,6 +71,7 @@ export default function TokenInput({
                 <button
                   type="button"
                   onClick={() => setSelectedPlatform('bitbucket')}
+                  aria-pressed={selectedPlatform === 'bitbucket'}
                   className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md border transition-all ${selectedPlatform === 'bitbucket'
                     ? 'bg-[var(--accent-primary)]/10 border-[var(--accent-primary)] text-[var(--accent-primary)] shadow-sm'
                     : 'border-[var(--border-color)] text-[var(--foreground)] hover:bg-[var(--background)]'
