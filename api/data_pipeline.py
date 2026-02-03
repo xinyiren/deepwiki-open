@@ -8,6 +8,7 @@ import tiktoken
 import logging
 import base64
 import glob
+from functools import lru_cache
 from adalflow.utils import get_adalflow_default_root_path
 from adalflow.core.db import LocalDB
 from api.config import configs, DEFAULT_EXCLUDED_DIRS, DEFAULT_EXCLUDED_FILES
@@ -23,6 +24,16 @@ logger = logging.getLogger(__name__)
 
 # Maximum token limit for OpenAI embedding models
 MAX_EMBEDDING_TOKENS = 8192
+
+@lru_cache(maxsize=10)
+def get_tiktoken_encoding(encoding_name: str):
+    """Get tiktoken encoding with caching."""
+    return tiktoken.get_encoding(encoding_name)
+
+@lru_cache(maxsize=10)
+def get_tiktoken_encoding_for_model(model_name: str):
+    """Get tiktoken encoding for model with caching."""
+    return tiktoken.encoding_for_model(model_name)
 
 def count_tokens(text: str, embedder_type: str = None, is_ollama_embedder: bool = None) -> int:
     """
@@ -51,16 +62,16 @@ def count_tokens(text: str, embedder_type: str = None, is_ollama_embedder: bool 
         # Choose encoding based on embedder type
         if embedder_type == 'ollama':
             # Ollama typically uses cl100k_base encoding
-            encoding = tiktoken.get_encoding("cl100k_base")
+            encoding = get_tiktoken_encoding("cl100k_base")
         elif embedder_type == 'google':
             # Google uses similar tokenization to GPT models for rough estimation
-            encoding = tiktoken.get_encoding("cl100k_base")
+            encoding = get_tiktoken_encoding("cl100k_base")
         elif embedder_type == 'bedrock':
             # Bedrock embedding models vary; use a common GPT-like encoding for rough estimation
-            encoding = tiktoken.get_encoding("cl100k_base")
+            encoding = get_tiktoken_encoding("cl100k_base")
         else:  # OpenAI or default
             # Use OpenAI embedding model encoding
-            encoding = tiktoken.encoding_for_model("text-embedding-3-small")
+            encoding = get_tiktoken_encoding_for_model("text-embedding-3-small")
 
         return len(encoding.encode(text))
     except Exception as e:
@@ -232,83 +243,79 @@ def read_all_documents(path: str, embedder_type: str = None, is_ollama_embedder:
 
     logger.info(f"Reading documents from {path}")
 
-    def should_process_file(file_path: str, use_inclusion: bool, included_dirs: List[str], included_files: List[str],
-                           excluded_dirs: List[str], excluded_files: List[str]) -> bool:
+    # Pre-process exclusion lists for faster lookups
+    clean_excluded_dirs = {d.strip("./").rstrip("/") for d in (excluded_dirs or [])}
+    clean_excluded_files = set(excluded_files or [])
+    clean_included_dirs = {d.strip("./").rstrip("/") for d in (included_dirs or [])}
+    clean_included_files = set(included_files or [])
+
+    code_ext_set = set(code_extensions)
+    doc_ext_set = set(doc_extensions)
+    all_ext_set = code_ext_set | doc_ext_set
+
+    # Dictionary to store found files by extension to maintain original ordering
+    files_by_ext = {ext: [] for ext in all_ext_set}
+
+    def should_process_file(file_path: str, file_name: str, file_path_parts: List[str]) -> bool:
         """
         Determine if a file should be processed based on inclusion/exclusion rules.
-
-        Args:
-            file_path (str): The file path to check
-            use_inclusion (bool): Whether to use inclusion mode
-            included_dirs (List[str]): List of directories to include
-            included_files (List[str]): List of files to include
-            excluded_dirs (List[str]): List of directories to exclude
-            excluded_files (List[str]): List of files to exclude
-
-        Returns:
-            bool: True if the file should be processed, False otherwise
         """
-        file_path_parts = os.path.normpath(file_path).split(os.sep)
-        file_name = os.path.basename(file_path)
-
-        if use_inclusion:
-            # Inclusion mode: file must be in included directories or match included files
+        if use_inclusion_mode:
             is_included = False
-
             # Check if file is in an included directory
-            if included_dirs:
-                for included in included_dirs:
-                    clean_included = included.strip("./").rstrip("/")
-                    if clean_included in file_path_parts:
+            if clean_included_dirs:
+                for part in file_path_parts:
+                    if part in clean_included_dirs:
                         is_included = True
                         break
 
             # Check if file matches included file patterns
-            if not is_included and included_files:
-                for included_file in included_files:
-                    if file_name == included_file or file_name.endswith(included_file):
-                        is_included = True
-                        break
+            if not is_included and clean_included_files:
+                if file_name in clean_included_files:
+                    is_included = True
+                else:
+                    for included_file in clean_included_files:
+                        if file_name.endswith(included_file):
+                            is_included = True
+                            break
 
-            # If no inclusion rules are specified for a category, allow all files from that category
-            if not included_dirs and not included_files:
+            if not clean_included_dirs and not clean_included_files:
                 is_included = True
-            elif not included_dirs and included_files:
-                # Only file patterns specified, allow all directories
-                pass  # is_included is already set based on file patterns
-            elif included_dirs and not included_files:
-                # Only directory patterns specified, allow all files in included directories
-                pass  # is_included is already set based on directory patterns
 
             return is_included
         else:
-            # Exclusion mode: file must not be in excluded directories or match excluded files
-            is_excluded = False
-
             # Check if file is in an excluded directory
-            for excluded in excluded_dirs:
-                clean_excluded = excluded.strip("./").rstrip("/")
-                if clean_excluded in file_path_parts:
-                    is_excluded = True
-                    break
+            for part in file_path_parts:
+                if part in clean_excluded_dirs:
+                    return False
 
             # Check if file matches excluded file patterns
-            if not is_excluded:
-                for excluded_file in excluded_files:
-                    if file_name == excluded_file:
-                        is_excluded = True
-                        break
+            if file_name in clean_excluded_files:
+                return False
 
-            return not is_excluded
+            return True
 
-    # Process code files first
+    # Single pass over the directory tree using os.walk (much faster than multiple glob.glob calls)
+    for root, dirs, filenames in os.walk(path):
+        # Prune excluded directories in-place to avoid walking into them
+        if not use_inclusion_mode:
+            dirs[:] = [d for d in dirs if d not in clean_excluded_dirs]
+
+        rel_root = os.path.relpath(root, path)
+        root_parts = [] if rel_root == "." else rel_root.split(os.sep)
+
+        for filename in filenames:
+            ext = os.path.splitext(filename)[1]
+            if ext in all_ext_set:
+                file_path = os.path.join(root, filename)
+                file_path_parts = root_parts + [filename]
+
+                if should_process_file(file_path, filename, file_path_parts):
+                    files_by_ext[ext].append(file_path)
+
+    # Process code files first (maintaining original ordering logic)
     for ext in code_extensions:
-        files = glob.glob(f"{path}/**/*{ext}", recursive=True)
-        for file_path in files:
-            # Check if file should be processed based on inclusion/exclusion rules
-            if not should_process_file(file_path, use_inclusion_mode, included_dirs, included_files, excluded_dirs, excluded_files):
-                continue
-
+        for file_path in files_by_ext[ext]:
             try:
                 with open(file_path, "r", encoding="utf-8") as f:
                     content = f.read()
@@ -344,12 +351,7 @@ def read_all_documents(path: str, embedder_type: str = None, is_ollama_embedder:
 
     # Then process documentation files
     for ext in doc_extensions:
-        files = glob.glob(f"{path}/**/*{ext}", recursive=True)
-        for file_path in files:
-            # Check if file should be processed based on inclusion/exclusion rules
-            if not should_process_file(file_path, use_inclusion_mode, included_dirs, included_files, excluded_dirs, excluded_files):
-                continue
-
+        for file_path in files_by_ext[ext]:
             try:
                 with open(file_path, "r", encoding="utf-8") as f:
                     content = f.read()

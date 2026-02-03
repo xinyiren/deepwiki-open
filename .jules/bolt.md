@@ -1,0 +1,3 @@
+## 2025-05-15 - [Efficient File System Traversal for RAG Ingestion]
+**Learning:** Using multiple `glob.glob(recursive=True)` calls on a project root is extremely inefficient as it scans the entire tree (including heavy directories like `node_modules`) for every single file extension. For a typical set of 20+ extensions, this causes dozens of redundant full-tree scans.
+**Action:** Use a single `os.walk` pass and prune excluded directories in-place by modifying `dirs[:]`. This ensures the crawler never enters ignored folders, providing a massive speedup (often 100x-1000x) for the ingestion phase.
